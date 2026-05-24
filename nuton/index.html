@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>牛顿摆 · 动量守恒演示</title>
+    <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+    <div class="app">
+        <header class="app-header">
+            <h1>牛顿摆 · Newton's Cradle</h1>
+            <p class="subtitle">拖动左侧小球抬起角度，释放后演示动量守恒</p>
+        </header>
+
+        <main class="main">
+            <div class="canvas-wrapper">
+                <canvas id="cradleCanvas" width="900" height="560"></canvas>
+                <div class="hint" id="hint">点击并拖动左侧小球，或使用下方滑块设置角度</div>
+            </div>
+
+            <aside class="panel">
+                <section class="panel-section">
+                    <h2>参数控制</h2>
+                    <div class="row">
+                        <label for="ballCount">小球数量</label>
+                        <input id="ballCount" type="range" min="3" max="7" value="5" />
+                        <span id="ballCountVal" class="val">5</span>
+                    </div>
+                    <div class="row">
+                        <label for="liftAngle">抬起角度</label>
+                        <input id="liftAngle" type="range" min="0" max="80" value="30" />
+                        <span id="liftAngleVal" class="val">30°</span>
+                    </div>
+                    <div class="row">
+                        <label for="gravity">重力加速度</label>
+                        <input id="gravity" type="range" min="5" max="20" value="9.8" step="0.1" />
+                        <span id="gravityVal" class="val">9.8 m/s²</span>
+                    </div>
+                    <div class="row">
+                        <label for="restitution">恢复系数</label>
+                        <input id="restitution" type="range" min="0.5" max="1" value="0.98" step="0.01" />
+                        <span id="restitutionVal" class="val">0.98</span>
+                    </div>
+                    <div class="row">
+                        <label for="damping">空气阻力</label>
+                        <input id="damping" type="range" min="0" max="0.05" value="0.002" step="0.001" />
+                        <span id="dampingVal" class="val">0.002</span>
+                    </div>
+                </section>
+
+                <section class="panel-section">
+                    <h2>操作</h2>
+                    <div class="btn-row">
+                        <button id="btnStart" class="btn primary">释放</button>
+                        <button id="btnPause" class="btn">暂停</button>
+                        <button id="btnReset" class="btn">重置</button>
+                    </div>
+                </section>
+
+                <section class="panel-section">
+                    <h2>物理数据</h2>
+                    <ul class="data-list">
+                        <li><span>动能 Ek</span><span id="dataEk">0.00 J</span></li>
+                        <li><span>势能 Ep</span><span id="dataEp">0.00 J</span></li>
+                        <li><span>总机械能</span><span id="dataE">0.00 J</span></li>
+                        <li><span>系统总动量</span><span id="dataP">0.00 kg·m/s</span></li>
+                        <li><span>碰撞次数</span><span id="dataC">0</span></li>
+                    </ul>
+                </section>
+
+                <section class="panel-section info">
+                    <h2>原理</h2>
+                    <p>
+                        小球由不可伸长的轻绳悬挂，发生完全弹性碰撞时，
+                        系统的 <b>动量守恒</b> 与 <b>机械能守恒</b> 同时成立。
+                        抬起一侧的 n 个球释放后，将以相同速度推动对侧的 n 个球弹出，
+                        而中间的球保持静止。
+                    </p>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <script src="./physics.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,404 @@
+﻿// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Garnet.server.Metrics;
+using Microsoft.Extensions.Logging;
+using Tsavorite.core;
+
+namespace Garnet.server
+{
+    /// <summary>
+    /// Single logical database management
+    /// </summary>
+    internal class SingleDatabaseManager : DatabaseManagerBase
+    {
+        /// <inheritdoc/>
+        public override GarnetDatabase DefaultDatabase => defaultDatabase;
+
+        /// <inheritdoc/>
+        public override int DatabaseCount => 1;
+
+        public override int MaxDatabaseId => 0;
+
+        readonly GarnetDatabase defaultDatabase;
+
+        public SingleDatabaseManager(StoreWrapper.DatabaseCreatorDelegate createDatabaseDelegate, StoreWrapper storeWrapper, bool createDefaultDatabase = true) :
+            base(createDatabaseDelegate, storeWrapper)
+        {
+            Logger = storeWrapper.loggerFactory?.CreateLogger(nameof(SingleDatabaseManager));
+
+            // Create default database of index 0 (unless specified otherwise)
+            if (createDefaultDatabase)
+            {
+                defaultDatabase = createDatabaseDelegate(0);
+            }
+        }
+
+        public SingleDatabaseManager(SingleDatabaseManager src, bool enableAof) : this(src.CreateDatabaseDelegate, src.StoreWrapper, createDefaultDatabase: false)
+        {
+            defaultDatabase = new GarnetDatabase(0, src.DefaultDatabase, enableAof);
+        }
+
+        /// <inheritdoc/>
+        public override GarnetDatabase TryGetOrAddDatabase(int dbId, out bool success, out bool added)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            success = true;
+            added = false;
+            return defaultDatabase;
+        }
+
+        /// <inheritdoc/>
+        public override void RecoverCheckpoint(bool replicaRecover = false, bool recoverFromToken = false, CheckpointMetadata metadata = null)
+        {
+            long storeVersion = 0;
+            try
+            {
+                if (replicaRecover)
+                {
+                    // Note: Since replicaRecover only pertains to cluster-mode, we can use the default store pointers (since multi-db mode is disabled in cluster-mode)
+                    if (metadata!.storeIndexToken != default && metadata.storeHlogToken != default)
+                    {
+                        storeVersion = !recoverFromToken ? Store.Recover() : Store.Recover(metadata.storeIndexToken, metadata.storeHlogToken);
+                    }
+
+                    if (storeVersion > 0)
+                        defaultDatabase.LastSaveTime = DateTimeOffset.UtcNow;
+                }
+                else
+                {
+                    RecoverDatabaseCheckpoint(defaultDatabase, out storeVersion);
+                }
+            }
+            catch (TsavoriteNoHybridLogException ex)
+            {
+                // No hybrid log being found is not the same as an error in recovery. e.g. fresh start
+                Logger?.LogInformation(ex, "No Hybrid Log found for recovery; storeVersion = {storeVersion};", storeVersion);
+            }
+            catch (Exception ex)
+            {
+                Logger?.LogInformation(ex, "Error during recovery of store; storeVersion = {storeVersion};", storeVersion);
+
+                if (StoreWrapper.serverOptions.FailOnRecoveryError)
+                    throw;
+            }
+
+            // Once everything is setup, initialize the VectorManager
+            defaultDatabase.VectorManager.Initialize();
+        }
+
+        /// <inheritdoc/>
+        public override bool TryPauseCheckpoints(int dbId)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            return TryPauseCheckpoints(defaultDatabase);
+        }
+
+        /// <inheritdoc/>
+        public override void ResumeCheckpoints(int dbId)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            ResumeCheckpoints(defaultDatabase);
+        }
+
+        /// <inheritdoc/>
+        public override async Task<bool> TakeCheckpointAsync(bool background, int dbId = -1, CancellationToken token = default, ILogger logger = null)
+        {
+            if (dbId != -1 && dbId != 0)
+                throw new ArgumentOutOfRangeException(nameof(dbId), dbId, "SingleDatabaseManager only supports dbId 0.");
+
+            // Check if checkpoint already in progress
+            if (!TryPauseCheckpoints(defaultDatabase.Id))
+                return false;
+
+            var checkpointTask = TakeCheckpointHelperAsync(defaultDatabase, logger, token);
+            if (background)
+                return true;
+
+            await checkpointTask.ConfigureAwait(false);
+            return true;
+
+            async Task TakeCheckpointHelperAsync(GarnetDatabase defaultDatabase, ILogger logger, CancellationToken token)
+            {
+                try
+                {
+                    var storeTailAddress = await TakeCheckpointAsync(defaultDatabase, logger: logger, token: token).ConfigureAwait(false);
+
+                    if (storeTailAddress.HasValue)
+                        defaultDatabase.LastSaveStoreTailAddress = storeTailAddress.Value;
+
+                    defaultDatabase.LastSaveTime = DateTimeOffset.UtcNow;
+                }
+                finally
+                {
+                    ResumeCheckpoints(defaultDatabase.Id);
+                }
+            }
+        }
+
+        /// <inheritdoc/>
+        public override async Task TakeOnDemandCheckpointAsync(DateTimeOffset entryTime, int dbId = 0)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            // Take lock to ensure no other task will be taking a checkpoint
+            while (!TryPauseCheckpoints(dbId))
+                await Task.Yield();
+
+            try
+            {
+                // If an external task has taken a checkpoint beyond the provided entryTime return
+                if (defaultDatabase.LastSaveTime > entryTime)
+                    return;
+
+                // Necessary to take a checkpoint because the latest checkpoint is before entryTime
+                var result = await TakeCheckpointAsync(defaultDatabase, logger: Logger).ConfigureAwait(false);
+
+                var storeTailAddress = result;
+
+                if (storeTailAddress.HasValue)
+                    defaultDatabase.LastSaveStoreTailAddress = storeTailAddress.Value;
+
+                defaultDatabase.LastSaveTime = DateTimeOffset.UtcNow;
+            }
+            finally
+            {
+                ResumeCheckpoints(dbId);
+            }
+        }
+
+        /// <inheritdoc/>
+        public override async Task TaskCheckpointBasedOnAofSizeLimitAsync(long aofSizeLimit,
+            CancellationToken token = default, ILogger logger = null)
+        {
+            var aofSize = StoreWrapper.AofSize();
+            if (aofSize <= aofSizeLimit) return;
+
+            if (!await TryPauseCheckpointsContinuousAsync(defaultDatabase.Id, token: token).ConfigureAwait(false))
+                return;
+
+            try
+            {
+                // Checkpoint will be triggered from AOF replay
+                if (StoreWrapper.serverOptions.EnableCluster && StoreWrapper.clusterProvider.IsReplica())
+                {
+                    logger?.LogInformation("Replica skipping {method}", nameof(TaskCheckpointBasedOnAofSizeLimitAsync));
+                    return;
+                }
+
+                logger?.LogInformation("Enforcing AOF size limit currentAofSize: {aofSize} >  AofSizeLimit: {aofSizeLimit}",
+                    aofSize, aofSizeLimit);
+
+                var storeTailAddress = await TakeCheckpointAsync(defaultDatabase, logger: logger, token: token).ConfigureAwait(false);
+                if (storeTailAddress.HasValue)
+                    defaultDatabase.LastSaveStoreTailAddress = storeTailAddress.Value;
+
+                defaultDatabase.LastSaveTime = DateTimeOffset.UtcNow;
+            }
+            finally
+            {
+                ResumeCheckpoints(defaultDatabase.Id);
+            }
+        }
+
+        /// <inheritdoc/>
+        public override async Task CommitToAofAsync(CancellationToken token = default, ILogger logger = null)
+        {
+            try
+            {
+                await AppendOnlyFile.Log.CommitAsync(token: token).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                logger?.LogError(ex,
+                    "Exception raised while committing to AOF. AOF tail address = {tailAddress}; AOF committed until address = {commitAddress}; ",
+                    AppendOnlyFile.Log.TailAddress, AppendOnlyFile.Log.CommittedUntilAddress);
+                throw;
+            }
+        }
+
+        /// <inheritdoc/>
+        public override async Task CommitToAofAsync(int dbId, CancellationToken token = default, ILogger logger = null)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            await CommitToAofAsync(token, logger).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc/>
+        public override async Task WaitForCommitToAofAsync(CancellationToken token = default, ILogger logger = null)
+        {
+            await AppendOnlyFile.Log.WaitForCommitAsync(token: token).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc/>
+        public override void RecoverAOF() => RecoverDatabaseAOF(defaultDatabase);
+
+        /// <inheritdoc/>
+        public override AofAddress ReplayAOF(AofAddress untilAddress)
+        {
+            if (!StoreWrapper.serverOptions.EnableAOF)
+                return default;
+
+            // When replaying AOF we do not want to write record again to AOF.
+            // So initialize local AofProcessor with recordToAof: false.
+            var aofProcessor = new AofProcessor(StoreWrapper, recordToAof: false, logger: Logger);
+
+            try
+            {
+                return ReplayDatabaseAOF(aofProcessor, defaultDatabase, untilAddress);
+            }
+            finally
+            {
+                aofProcessor.Dispose();
+            }
+        }
+
+        /// <inheritdoc/>
+        public override ValueTask DoCompactionAsync(CancellationToken token = default, ILogger logger = null) => DoCompactionAsync(defaultDatabase);
+
+        /// <inheritdoc/>
+        public override ValueTask<bool> GrowIndexesIfNeededAsync(CancellationToken token = default) =>
+            GrowIndexesIfNeededAsync(defaultDatabase);
+
+        /// <inheritdoc/>
+        public override void ExecuteObjectCollection() =>
+            ExecuteObjectCollection(defaultDatabase, Logger);
+
+        /// <inheritdoc/>
+        public override void ExpiredKeyDeletionScan() =>
+            ExpiredKeyDeletionScan(defaultDatabase);
+
+        /// <inheritdoc/>
+        public override void StartSizeTrackers(CancellationToken token = default) =>
+            SizeTracker?.Start(token);
+
+        /// <inheritdoc/>
+        public override void Reset(int dbId = 0)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            ResetDatabase(defaultDatabase);
+        }
+
+        /// <inheritdoc/>
+        public override void ResetRevivificationStats()
+            => Store.ResetRevivificationStats();
+
+        /// <inheritdoc/>
+        public override void EnqueueCommit(AofEntryType entryType, long version, int dbId = 0)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            EnqueueDatabaseCommit(defaultDatabase, entryType, version);
+        }
+
+        public override GarnetDatabase[] GetDatabasesSnapshot() => [defaultDatabase];
+
+        /// <inheritdoc/>
+        public override GarnetDatabase TryGetDatabase(int dbId, out bool found)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            found = true;
+            return defaultDatabase;
+        }
+
+        /// <inheritdoc/>
+        public override void FlushDatabase(bool unsafeTruncateLog, int dbId = 0)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            var safeTruncateAof = StoreWrapper.serverOptions.EnableCluster && StoreWrapper.serverOptions.EnableAOF;
+
+            FlushDatabase(defaultDatabase, unsafeTruncateLog, !safeTruncateAof);
+
+            if (safeTruncateAof && StoreWrapper.serverOptions.EnableAOF)
+                SafeFlushAOF(AofEntryType.FlushDb, unsafeTruncateLog);
+        }
+
+        /// <inheritdoc/>
+        public override void FlushAllDatabases(bool unsafeTruncateLog)
+        {
+            var safeTruncateAof = StoreWrapper.serverOptions.EnableCluster && StoreWrapper.serverOptions.EnableAOF;
+
+            FlushDatabase(defaultDatabase, unsafeTruncateLog, !safeTruncateAof);
+
+            // We truncate AOF safely only in the cluster case.
+            // For standalone FlushDatabase will take care of the AOF truncation
+            if (safeTruncateAof)
+                SafeFlushAOF(AofEntryType.FlushAll, unsafeTruncateLog);
+        }
+
+        /// <inheritdoc/>
+        public override bool TrySwapDatabases(int dbId1, int dbId2, CancellationToken token = default) => false;
+
+        /// <inheritdoc/>
+        public override IDatabaseManager Clone(bool enableAof) => new SingleDatabaseManager(this, enableAof);
+
+        /// <inheritdoc/>
+        public override FunctionsState CreateFunctionsState(int dbId = 0, byte respProtocolVersion = ServerOptions.DEFAULT_RESP_VERSION)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            return new(AppendOnlyFile, VersionMap, StoreWrapper, null, SizeTracker, DefaultDatabase.VectorManager, Logger, respProtocolVersion);
+        }
+
+        private async Task<bool> TryPauseCheckpointsContinuousAsync(int dbId,
+            CancellationToken token = default)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+
+            var checkpointsPaused = TryPauseCheckpoints(defaultDatabase);
+
+            while (!checkpointsPaused && !token.IsCancellationRequested && !Disposed)
+            {
+                await Task.Yield();
+                checkpointsPaused = TryPauseCheckpoints(defaultDatabase);
+            }
+
+            return checkpointsPaused;
+        }
+
+        public override (long numExpiredKeysFound, long totalRecordsScanned) ExpiredKeyDeletionScan(int dbId)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(dbId, 0);
+            return StoreExpiredKeyDeletionScan(DefaultDatabase);
+        }
+
+        public override (HybridLogScanMetrics mainStore, HybridLogScanMetrics objectStore)[] CollectHybridLogStats() => [CollectHybridLogStatsForDb(defaultDatabase)];
+
+        private unsafe void SafeFlushAOF(AofEntryType entryType, bool unsafeTruncateLog)
+        {
+            // Safe truncate up to tail for botth primary and replica
+            StoreWrapper.clusterProvider.SafeTruncateAOF(AppendOnlyFile.Log.TailAddress);
+
+            // Only enqueue operation if this is a primary
+            if (StoreWrapper.clusterProvider.IsPrimary())
+            {
+                AppendOnlyFile.Log.EnqueueSafeFlushAOF(entryType, unsafeTruncateLog, defaultDatabase.Id);
+            }
+        }
+
+        /// <inheritdoc/>
+        public override void RecoverVectorSets()
+        {
+            defaultDatabase.VectorManager.ResumePostRecovery();
+        }
+
+        public override void Dispose()
+        {
+            if (Disposed) return;
+
+            DefaultDatabase.Dispose();
+
+            Disposed = true;
+        }
+    }
+}

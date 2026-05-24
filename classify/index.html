@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>分形树生成器 · Fractal Tree</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark">❋</div>
+        <div class="brand-text">
+          <h1>Fractal Tree Lab</h1>
+          <p>递归绘制分形树 · 可调角度 · 长度比例 · 迭代深度</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-random" class="btn btn-ghost" type="button">随机参数</button>
+        <button id="btn-reset" class="btn btn-ghost" type="button">重置</button>
+        <button id="btn-download" class="btn btn-primary" type="button">下载 PNG</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <section class="stage">
+        <div class="canvas-wrap">
+          <canvas id="tree-canvas" width="960" height="720"></canvas>
+          <div class="stage-meta">
+            <span id="meta-branches">0</span> 个分支 · <span id="meta-depth">0</span> 层迭代
+          </div>
+        </div>
+      </section>
+
+      <aside class="controls">
+        <h2 class="panel-title">参数调节</h2>
+
+        <div class="control-group">
+          <label class="control-label">
+            <span>迭代深度</span>
+            <output id="out-depth">9</output>
+          </label>
+          <input id="depth" type="range" min="1" max="12" step="1" value="9" />
+          <div class="hint">控制递归层数,数值越大树越繁茂</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">
+            <span>分支角度 (°)</span>
+            <output id="out-angle">28</output>
+          </label>
+          <input id="angle" type="range" min="1" max="80" step="0.5" value="28" />
+          <div class="hint">左右子分支相对于父枝的偏转角度</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">
+            <span>长度比例</span>
+            <output id="out-ratio">0.75</output>
+          </label>
+          <input id="ratio" type="range" min="0.4" max="0.95" step="0.01" value="0.75" />
+          <div class="hint">子分支相对于父分支的长度衰减</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">
+            <span>初始长度 (px)</span>
+            <output id="out-length">140</output>
+          </label>
+          <input id="length" type="range" min="40" max="240" step="1" value="140" />
+          <div class="hint">主干的初始长度</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">
+            <span>分支数</span>
+            <output id="out-branches">2</output>
+          </label>
+          <input id="branches" type="range" min="2" max="5" step="1" value="2" />
+          <div class="hint">每个节点分裂出的子枝数量</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">
+            <span>粗细衰减</span>
+            <output id="out-thickness">0.70</output>
+          </label>
+          <input id="thickness" type="range" min="0.4" max="1" step="0.01" value="0.70" />
+          <div class="hint">每一层树枝的粗细比例</div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">
+            <span>随机抖动</span>
+            <output id="out-jitter">0</output>
+          </label>
+          <input id="jitter" type="range" min="0" max="0.4" step="0.01" value="0" />
+          <div class="hint">为分支角度与长度添加自然的随机扰动</div>
+        </div>
+
+        <div class="control-group color-group">
+          <div class="color-row">
+            <label class="control-label color-label"><span>主干颜色</span></label>
+            <input id="color-trunk" type="color" value="#6b3f1d" />
+          </div>
+          <div class="color-row">
+            <label class="control-label color-label"><span>嫩枝颜色</span></label>
+            <input id="color-leaf" type="color" value="#6fcf7f" />
+          </div>
+        </div>
+
+        <div class="control-group switch-group">
+          <label class="switch">
+            <input id="animate" type="checkbox" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span class="switch-label">生长动画</span>
+          </label>
+          <label class="switch">
+            <input id="leaves" type="checkbox" checked />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span class="switch-label">显示叶片</span>
+          </label>
+        </div>
+
+        <div class="presets">
+          <h3 class="presets-title">预设</h3>
+          <div class="preset-grid">
+            <button class="preset" data-preset="willow">垂柳</button>
+            <button class="preset" data-preset="pine">雪松</button>
+            <button class="preset" data-preset="oak">橡树</button>
+            <button class="preset" data-preset="bush">灌木</button>
+            <button class="preset" data-preset="symmetric">对称</button>
+            <button class="preset" data-preset="chaos">混沌</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="app-footer">
+      <span>Canvas 2D · 递归绘制 · 每次参数变化即时重绘</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

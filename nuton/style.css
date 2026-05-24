@@ -1,0 +1,225 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg-gradient-start: #0f2027;
+    --bg-gradient-mid: #203a43;
+    --bg-gradient-end: #2c5364;
+    --panel-bg: rgba(255, 255, 255, 0.08);
+    --panel-border: rgba(255, 255, 255, 0.18);
+    --text-primary: #f0f4f8;
+    --text-secondary: #a8b8c8;
+    --accent: #4ecdc4;
+    --accent-hover: #45b7aa;
+    --danger: #ff6b6b;
+}
+
+html, body {
+    height: 100%;
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: var(--text-primary);
+    background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-mid), var(--bg-gradient-end));
+    overflow-x: hidden;
+}
+
+.app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-header {
+    padding: 24px 36px 12px;
+    text-align: center;
+}
+
+.app-header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, #4ecdc4, #ffd93d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.subtitle {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    margin-top: 4px;
+}
+
+.main {
+    flex: 1;
+    display: flex;
+    gap: 24px;
+    padding: 16px 36px 36px;
+}
+
+.canvas-wrapper {
+    flex: 1;
+    position: relative;
+    background: radial-gradient(ellipse at center, #1a3544 0%, #0c1e2a 100%);
+    border-radius: 16px;
+    border: 1px solid var(--panel-border);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+#cradleCanvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    cursor: grab;
+}
+
+#cradleCanvas:active {
+    cursor: grabbing;
+}
+
+.hint {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    background: rgba(0, 0, 0, 0.35);
+    padding: 6px 16px;
+    border-radius: 20px;
+    pointer-events: none;
+}
+
+.panel {
+    width: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.panel-section {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    backdrop-filter: blur(10px);
+}
+
+.panel-section h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--accent);
+    letter-spacing: 1px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.row label {
+    width: 90px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 4px;
+}
+
+.val {
+    min-width: 70px;
+    text-align: right;
+    font-size: 0.82rem;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.btn-row {
+    display: flex;
+    gap: 8px;
+}
+
+.btn {
+    flex: 1;
+    padding: 8px 14px;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-primary);
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.btn.primary {
+    background: var(--accent);
+    color: #0f2027;
+    font-weight: 600;
+    border-color: var(--accent);
+}
+
+.btn.primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.data-list {
+    list-style: none;
+}
+
+.data-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    font-size: 0.85rem;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.data-list li:last-child {
+    border-bottom: none;
+}
+
+.data-list li span:first-child {
+    color: var(--text-secondary);
+}
+
+.data-list li span:last-child {
+    color: #ffd93d;
+    font-variant-numeric: tabular-nums;
+}
+
+.info p {
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+.info p b {
+    color: var(--accent);
+}
+
+@media (max-width: 1024px) {
+    .main {
+        flex-direction: column;
+    }
+
+    .panel {
+        width: 100%;
+    }
+}

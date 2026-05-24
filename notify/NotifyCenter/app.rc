@@ -1,0 +1,51 @@
+#include "resource.h"
+#include <windows.h>
+
+#define APSTUDIO_READONLY_SYMBOLS
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 2 resource.
+//
+#include "afxres.h"
+
+/////////////////////////////////////////////////////////////////////////////
+#undef APSTUDIO_READONLY_SYMBOLS
+
+/////////////////////////////////////////////////////////////////////////////
+// English (United States) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+IDD_SETTINGS_DIALOG DIALOGEX 0, 0, 480, 420
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Settings"
+FONT 9, "Segoe UI", 0, 0, 0x0
+BEGIN
+    GROUPBOX        "Notification Settings",IDC_STATIC,10,10,460,80
+    LTEXT           "Export Format:",IDC_STATIC,20,35,60,10
+    CONTROL         "JSON",IDC_EXPORT_JSON_RADIO,"Button",BS_AUTORADIOBUTTON | WS_TABSTOP,90,33,50,10
+    CONTROL         "CSV",IDC_EXPORT_CSV_RADIO,"Button",BS_AUTORADIOBUTTON | WS_TABSTOP,150,33,50,10
+    CONTROL         "XML",IDC_EXPORT_XML_RADIO,"Button",BS_AUTORADIOBUTTON | WS_TABSTOP,210,33,50,10
+    CONTROL         "Enable Notification Aggregation",IDC_AGGREGATE_CHECK,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,20,55,200,10
+    PUSHBUTTON      "Export Now",IDC_EXPORT_BUTTON,330,55,60,14
+    PUSHBUTTON      "Clear All",IDC_CLEAR_BUTTON,400,55,60,14
+
+    GROUPBOX        "Filter Rules",IDC_STATIC,10,100,460,280
+    LISTBOX         IDC_RULES_LIST,20,120,150,200,LBS_STANDARD | WS_TABSTOP
+    PUSHBUTTON      "Add Rule",IDC_ADD_RULE_BUTTON,180,120,60,14
+    PUSHBUTTON      "Remove Rule",IDC_REMOVE_RULE_BUTTON,180,140,60,14
+    LTEXT           "Rule Name:",IDC_STATIC,260,125,50,10
+    EDITTEXT        IDC_RULE_NAME_EDIT,315,123,145,12,ES_AUTOHSCROLL | WS_TABSTOP
+    LTEXT           "Pattern:",IDC_STATIC,260,148,50,10
+    EDITTEXT        IDC_RULE_PATTERN_EDIT,315,146,145,12,ES_AUTOHSCROLL | WS_TABSTOP
+    LTEXT           "Action:",IDC_STATIC,260,173,50,10
+    COMBOBOX        IDC_RULE_ACTION_COMBO,315,171,145,80,CBS_DROPDOWNLIST | WS_TABSTOP
+    CONTROL         "Enable Rule",IDC_RULE_ENABLE_CHECK,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,260,196,100,10
+    PUSHBUTTON      "Save",IDC_SAVE_BUTTON,330,360,60,14
+    PUSHBUTTON      "Cancel",IDC_CANCEL_BUTTON,400,360,60,14
+END
+
+#endif

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>漫域 - Manga Realm</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+        
+        .manga-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .manga-card:hover {
+            transform: translateY(-8px) scale(1.02);
+        }
+        
+        .manga-card:hover .manga-overlay {
+            opacity: 1;
+        }
+        
+        .manga-overlay {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .speech-bubble {
+            position: relative;
+            background: white;
+            border: 3px solid #1a1a2e;
+            border-radius: 20px;
+        }
+        
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 30px;
+            border-width: 15px 10px 0;
+            border-style: solid;
+            border-color: #1a1a2e transparent transparent;
+        }
+        
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 33px;
+            border-width: 12px 7px 0;
+            border-style: solid;
+            border-color: white transparent transparent;
+            z-index: 1;
+        }
+        
+        .manga-title {
+            text-shadow: 3px 3px 0 #1a1a2e, -1px -1px 0 #1a1a2e, 1px -1px 0 #1a1a2e, -1px 1px 0 #1a1a2e;
+        }
+        
+        .gradient-manga {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .gradient-warm {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .gradient-cool {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .gradient-sunset {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+        
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(102, 126, 234, 0.8); }
+        }
+        
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        
+        .nav-blur {
+            backdrop-filter: blur(10px);
+            background: rgba(26, 26, 46, 0.9);
+        }
+        
+        .category-chip {
+            transition: all 0.2s ease;
+        }
+        
+        .category-chip:hover {
+            transform: scale(1.05);
+        }
+        
+        .category-chip.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-[#0f0f1a] text-white min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 nav-blur border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="showHome()">
+                    <div class="w-10 h-10 gradient-manga rounded-xl flex items-center justify-center pulse-glow">
+                        <span class="text-2xl">📖</span>
+                    </div>
+                    <h1 class="text-2xl font-bold manga-title text-white">漫域</h1>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#" onclick="showHome()" class="hover:text-purple-400 transition-colors font-medium">首页</a>
+                    <a href="#" onclick="showCategory('all')" class="hover:text-purple-400 transition-colors font-medium">分类</a>
+                    <a href="#" onclick="showRanking()" class="hover:text-purple-400 transition-colors font-medium">排行</a>
+                    <a href="#" class="hover:text-purple-400 transition-colors font-medium">收藏</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <input type="text" placeholder="搜索漫画..." 
+                            class="bg-white/10 border border-white/20 rounded-full px-4 py-2 pl-10 w-48 focus:w-64 transition-all focus:outline-none focus:border-purple-500 text-sm">
+                        <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <button class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 transition-colors flex items-center justify-center">
+                        <span class="text-xl">👤</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="main-content" class="pt-20">
+        <!-- Home View -->
+        <div id="home-view">
+            <!-- Hero Section -->
+            <section class="relative overflow-hidden py-16 px-4">
+                <div class="absolute inset-0 gradient-manga opacity-20"></div>
+                <div class="max-w-7xl mx-auto relative z-10">
+                    <div class="flex flex-col lg:flex-row items-center justify-between gap-8">
+                        <div class="lg:w-1/2 space-y-6">
+                            <div class="speech-bubble inline-block px-6 py-3">
+                                <span class="text-gray-900 font-bold">欢迎来到漫域！🎨</span>
+                            </div>
+                            <h2 class="text-5xl lg:text-6xl font-black leading-tight">
+                                探索<span class="bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">无限</span>
+                                <br>漫画世界
+                            </h2>
+                            <p class="text-gray-400 text-lg">
+                                海量高清漫画，实时弹幕互动，沉浸式阅读体验。
+                                在这里，每一页都是新的冒险！
+                            </p>
+                            <div class="flex flex-wrap gap-4">
+                                <button onclick="showCategory('all')" class="gradient-manga px-8 py-3 rounded-full font-bold hover:opacity-90 transition-opacity shadow-lg shadow-purple-500/30">
+                                    开始阅读 →
+                                </button>
+                                <button class="border-2 border-white/30 px-8 py-3 rounded-full font-bold hover:bg-white/10 transition-colors">
+                                    热门排行
+                                </button>
+                            </div>
+                        </div>
+                        <div class="lg:w-1/2 flex justify-center">
+                            <div class="relative">
+                                <div class="w-72 h-96 rounded-3xl overflow-hidden shadow-2xl float-animation border-4 border-white/20">
+                                    <img src="https://picsum.photos/400/600?random=1" alt="Featured Manga" class="w-full h-full object-cover">
+                                </div>
+                                <div class="absolute -top-4 -right-4 w-24 h-24 gradient-warm rounded-2xl flex items-center justify-center shadow-lg rotate-12">
+                                    <span class="text-3xl font-black">🔥</span>
+                                </div>
+                                <div class="absolute -bottom-4 -left-4 w-20 h-20 gradient-cool rounded-xl flex items-center justify-center shadow-lg -rotate-12">
+                                    <span class="text-2xl font-black">NEW</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Categories -->
+            <section class="py-8 px-4">
+                <div class="max-w-7xl mx-auto">
+                    <div class="flex items-center gap-3 overflow-x-auto scrollbar-hide pb-4">
+                        <button onclick="filterCategory('all')" class="category-chip active px-6 py-2 rounded-full border border-white/20 whitespace-nowrap font-medium">
+                            全部
+                        </button>
+                        <button onclick="filterCategory('action')" class="category-chip px-6 py-2 rounded-full border border-white/20 whitespace-nowrap font-medium hover:bg-white/10">
+                            ⚔️ 热血
+                        </button>
+                        <button onclick="filterCategory('romance')" class="category-chip px-6 py-2 rounded-full border border-white/20 whitespace-nowrap font-medium hover:bg-white/10">
+                            💕 恋爱
+                        </button>
+                        <button onclick="filterCategory('fantasy')" class="category-chip px-6 py-2 rounded-full border border-white/20 whitespace-nowrap font-medium hover:bg-white/10">
+                            ✨ 奇幻
+                        </button>
+                        <button onclick="filterCategory('comedy')" class="category-chip px-6 py-2 rounded-full border border-white/20 whitespace-nowrap font-medium hover:bg-white/10">
+                            😂 搞笑
+                        </button>
+                        <button onclick="filterCategory('scifi')" class="category-chip px-6 py-2 rounded-full border border-white/20 whitespace-nowrap font-medium hover:bg-white/10">
+                            🚀 科幻
+                        </button>
+                        <button onclick="filterCategory('horror')" class="category-chip px-6 py-2 rounded-full border border-white/20 whitespace-nowrap font-medium hover:bg-white/10">
+                            👻 恐怖
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Popular Manga -->
+            <section class="py-8 px-4">
+                <div class="max-w-7xl mx-auto">
+                    <div class="flex items-center justify-between mb-8">
+                        <h3 class="text-2xl font-bold flex items-center gap-3">
+                            <span class="w-1 h-8 gradient-manga rounded-full"></span>
+                            热门推荐
+                        </h3>
+                        <a href="#" class="text-purple-400 hover:text-purple-300 font-medium">查看更多 →</a>
+                    </div>
+                    
+                    <div id="manga-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+                        <!-- Manga cards will be inserted here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- New Releases -->
+            <section class="py-8 px-4">
+                <div class="max-w-7xl mx-auto">
+                    <div class="flex items-center justify-between mb-8">
+                        <h3 class="text-2xl font-bold flex items-center gap-3">
+                            <span class="w-1 h-8 gradient-warm rounded-full"></span>
+                            最新更新
+                        </h3>
+                        <a href="#" class="text-pink-400 hover:text-pink-300 font-medium">查看更多 →</a>
+                    </div>
+                    
+                    <div id="new-releases" class="flex gap-6 overflow-x-auto scrollbar-hide pb-4">
+                        <!-- New releases will be inserted here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Ranking Section -->
+            <section class="py-8 px-4 mb-16">
+                <div class="max-w-7xl mx-auto">
+                    <div class="flex items-center justify-between mb-8">
+                        <h3 class="text-2xl font-bold flex items-center gap-3">
+                            <span class="w-1 h-8 gradient-sunset rounded-full"></span>
+                            人气排行
+                        </h3>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                            <h4 class="text-lg font-bold mb-4 flex items-center gap-2">
+                                <span class="text-2xl">🏆</span> 日榜
+                            </h4>
+                            <div id="daily-ranking" class="space-y-4">
+                                <!-- Ranking items -->
+                            </div>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                            <h4 class="text-lg font-bold mb-4 flex items-center gap-2">
+                                <span class="text-2xl">📅</span> 周榜
+                            </h4>
+                            <div id="weekly-ranking" class="space-y-4">
+                                <!-- Ranking items -->
+                            </div>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-6 border border-white/10">
+                            <h4 class="text-lg font-bold mb-4 flex items-center gap-2">
+                                <span class="text-2xl">🗓️</span> 月榜
+                            </h4>
+                            <div id="monthly-ranking" class="space-y-4">
+                                <!-- Ranking items -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Detail View (Hidden by default) -->
+        <div id="detail-view" class="hidden">
+            <!-- Will be populated dynamically -->
+        </div>
+
+        <!-- Reader View (Hidden by default) -->
+        <div id="reader-view" class="hidden">
+            <!-- Will be populated dynamically -->
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-[#0a0a14] border-t border-white/10 py-12 px-4">
+        <div class="max-w-7xl mx-auto">
+            <div class="grid md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-10 h-10 gradient-manga rounded-xl flex items-center justify-center">
+                            <span class="text-2xl">📖</span>
+                        </div>
+                        <h1 class="text-2xl font-bold manga-title text-white">漫域</h1>
+                    </div>
+                    <p class="text-gray-400 text-sm">
+                        致力于为漫画爱好者提供最佳的阅读体验。
+                    </p>
+                </div>
+                <div>
+                    <h5 class="font-bold mb-4">快速链接</h5>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li><a href="#" class="hover:text-white transition-colors">首页</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">分类</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">排行</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">书架</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="font-bold mb-4">帮助中心</h5>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li><a href="#" class="hover:text-white transition-colors">常见问题</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">联系我们</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">用户协议</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">隐私政策</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="font-bold mb-4">关注我们</h5>
+                    <div class="flex gap-4">
+                        <a href="#" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">
+                            <span>🐦</span>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">
+                            <span>📱</span>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">
+                            <span>💬</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-white/10 mt-8 pt-8 text-center text-gray-500 text-sm">
+                © 2024 漫域 Manga Realm. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

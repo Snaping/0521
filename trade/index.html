@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>丝绸之路贸易网络 · 商品 路线 文化的动态流动</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="bg-gradient"></div>
+<div class="stars"></div>
+
+<header class="topbar">
+  <div class="logo">
+    <span class="logo-icon">🐪</span>
+    <div>
+      <h1>丝绸之路贸易网络</h1>
+      <p class="subtitle">Silk Road · Goods · Routes · Culture</p>
+    </div>
+  </div>
+  <nav class="nav-tabs" id="navTabs">
+    <button class="tab active" data-tab="map">🗺️ 路网</button>
+    <button class="tab" data-tab="goods">📦 商品</button>
+    <button class="tab" data-tab="culture">🎭 文化</button>
+    <button class="tab" data-tab="timeline">⏳ 时间线</button>
+  </nav>
+</header>
+
+<main class="main">
+  <!-- ======= 路网视图 ======= -->
+  <section class="view view-map active" id="view-map">
+    <aside class="side left" id="citiesPanel">
+      <h2>🏛️ 重要节点</h2>
+      <p class="hint">点击城市查看详情，或在地图上悬停</p>
+      <div class="city-list" id="cityList"></div>
+    </aside>
+
+    <div class="map-area">
+      <div class="map-head">
+        <h2 id="mapTitle">古丝绸之路全景</h2>
+        <div class="legend">
+          <span><i class="dot silk"></i>丝绸东出</span>
+          <span><i class="dot spice"></i>香料西来</span>
+          <span><i class="dot jade"></i>玉石流转</span>
+          <span><i class="dot paper"></i>技术传播</span>
+        </div>
+      </div>
+      <div class="map-wrapper">
+        <svg id="mapSvg" viewBox="0 0 1400 720" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="route-info" id="routeInfo">
+        <h3>📜 驼铃之间</h3>
+        <p id="routeText">鼠标悬停在路线上可查看这段贸易通道的故事。</p>
+      </div>
+    </div>
+
+    <aside class="side right" id="routePanel">
+      <h2>🧭 商路</h2>
+      <div class="route-list" id="routeList"></div>
+    </aside>
+  </section>
+
+  <!-- ======= 商品视图 ======= -->
+  <section class="view view-goods" id="view-goods">
+    <div class="goods-header">
+      <h2>📦 丝绸之路的流动商品</h2>
+      <p>点击任一商品，查看它如何跨越沙漠与海洋，塑造不同文明。</p>
+    </div>
+    <div class="goods-categories" id="goodsCategories"></div>
+    <div class="goods-grid" id="goodsGrid"></div>
+  </section>
+
+  <!-- ======= 文化视图 ======= -->
+  <section class="view view-culture" id="view-culture">
+    <div class="culture-header">
+      <h2>🎭 文化的流动</h2>
+      <p>丝绸之路不仅贸易商品，更流动着思想、宗教、艺术与科技。</p>
+    </div>
+    <div class="culture-flow" id="cultureFlow"></div>
+  </section>
+
+  <!-- ======= 时间线视图 ======= -->
+  <section class="view view-timeline" id="view-timeline">
+    <div class="timeline-header">
+      <h2>⏳ 两千年的驼铃声</h2>
+      <p>从张骞凿空到郑和西行，时间线上的每个节点都是一次文明的碰撞。</p>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </section>
+</main>
+
+<!-- ======= 详情弹窗 ======= -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal" id="modal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<footer class="footer">
+  <span>© 丝绸之路贸易网络 · 数据仅供文化学习</span>
+  <span id="clock"></span>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

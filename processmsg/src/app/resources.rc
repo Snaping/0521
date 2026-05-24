@@ -1,0 +1,18 @@
+#include <windows.h>
+
+201 DIALOGEX 0, 0, 320, 160
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Message Editor"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "Message (hex):", -1, 10, 12, 70, 10
+    EDITTEXT         1001, 85, 10, 100, 14, ES_AUTOHSCROLL
+    LTEXT           "wParam:", -1, 10, 34, 70, 10
+    EDITTEXT         1002, 85, 32, 100, 14, ES_AUTOHSCROLL
+    LTEXT           "lParam:", -1, 10, 56, 70, 10
+    EDITTEXT         1003, 85, 54, 100, 14, ES_AUTOHSCROLL
+    LTEXT           "Data (text):", -1, 10, 78, 70, 10
+    EDITTEXT         1004, 85, 76, 220, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "OK", IDOK, 140, 120, 80, 24, BS_DEFPUSHBUTTON
+    PUSHBUTTON      "Cancel", IDCANCEL, 230, 120, 80, 24
+END

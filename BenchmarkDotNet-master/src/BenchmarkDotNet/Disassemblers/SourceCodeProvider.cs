@@ -1,0 +1,152 @@
+using BenchmarkDotNet.Extensions;
+using Microsoft.Diagnostics.Runtime;
+using Microsoft.Diagnostics.Symbols;
+using System.Diagnostics;
+
+namespace BenchmarkDotNet.Disassemblers
+{
+    internal class SourceCodeProvider : IDisposable
+    {
+        private readonly Dictionary<SourceFile, string[]> sourceFileCache = [];
+        private readonly Dictionary<SourceFile, string> sourceFilePathsCache = [];
+        private readonly Dictionary<PdbInfo, ManagedSymbolModule?> pdbReaders = [];
+        private readonly SymbolReader symbolReader = new SymbolReader(TextWriter.Null) { SymbolPath = SymbolPath.MicrosoftSymbolServerPath };
+
+        public void Dispose()
+        {
+            symbolReader.Dispose();
+        }
+
+        internal IEnumerable<Sharp> GetSource(ClrMethod method, ILToNativeMap map)
+        {
+            var sourceLocation = GetSourceLocation(method, map.ILOffset);
+            if (sourceLocation is not { LineNumber: > 0 })
+                yield break;
+
+            for (int line = sourceLocation.LineNumber; line <= sourceLocation.LineNumberEnd; ++line)
+            {
+                var sourceLine = ReadSourceLine(sourceLocation.SourceFile, line);
+                if (sourceLine == null)
+                    continue;
+
+                var text = sourceLine + Environment.NewLine
+                    + GetSmartPointer(sourceLine,
+                        start: line == sourceLocation.LineNumber ? sourceLocation.ColumnNumber - 1 : default(int?),
+                        end: line == sourceLocation.LineNumberEnd ? sourceLocation.ColumnNumberEnd - 1 : default(int?));
+
+                yield return new Sharp
+                {
+                    Text = text,
+                    InstructionPointer = map.StartAddress,
+                    FilePath = GetFilePath(sourceLocation.SourceFile),
+                    LineNumber = line
+                };
+            }
+        }
+
+        private string GetFilePath(SourceFile sourceFile)
+            => sourceFilePathsCache.TryGetValue(sourceFile, out var filePath) ? filePath : sourceFile.Url;
+
+        private string? ReadSourceLine(SourceFile file, int line)
+        {
+            if (!sourceFileCache.TryGetValue(file, out var contents))
+            {
+                // GetSourceFile method returns path when file is stored on the same machine
+                // otherwise it downloads it from the Symbol Server and returns the source code ;)
+                string wholeFileOrJustPath = file.GetSourceFile();
+
+                if (wholeFileOrJustPath.IsBlank())
+                    return null;
+
+                if (File.Exists(wholeFileOrJustPath))
+                {
+                    contents = File.ReadAllLines(wholeFileOrJustPath);
+                    sourceFilePathsCache.Add(file, wholeFileOrJustPath);
+                }
+                else
+                {
+                    contents = wholeFileOrJustPath.Split([Environment.NewLine], StringSplitOptions.None);
+                }
+
+                sourceFileCache.Add(file, contents);
+            }
+
+            return line - 1 < contents.Length
+                ? contents[line - 1]
+                : null; // "nop" can have no corresponding c# code ;)
+        }
+
+        private static string GetSmartPointer(string sourceLine, int? start, int? end)
+        {
+            Debug.Assert(start is null || start < sourceLine.Length);
+            Debug.Assert(end is null || end <= sourceLine.Length);
+
+            var prefix = new char[end ?? sourceLine.Length];
+            var index = 0;
+
+            // write offset using whitespaces
+            while (index < (start ?? prefix.Length))
+            {
+                prefix[index] =
+                    sourceLine.Length > index &&
+                    sourceLine[index] == '\t'
+                    ? '\t'
+                    : ' ';
+                index++;
+            }
+
+            // write smart pointer
+            while (index < prefix.Length)
+            {
+                prefix[index] = '^';
+                index++;
+            }
+
+            return new string(prefix);
+        }
+
+        internal SourceLocation? GetSourceLocation(ClrMethod method, int ilOffset)
+        {
+            var reader = GetReaderForMethod(method);
+            if (reader == null)
+                return null;
+
+            return reader.SourceLocationForManagedCode((uint)method.MetadataToken, ilOffset);
+        }
+
+        private ManagedSymbolModule? GetReaderForMethod(ClrMethod? method)
+        {
+            ClrModule? module = method?.Type?.Module;
+            PdbInfo? info = module?.Pdb;
+
+            ManagedSymbolModule? reader = null;
+            if (info != null)
+            {
+                if (!pdbReaders.TryGetValue(info, out reader))
+                {
+                    string pdbPath = info.Path;
+                    if (pdbPath != null)
+                    {
+                        try
+                        {
+                            reader = symbolReader.OpenSymbolFile(pdbPath);
+                        }
+                        catch (IOException)
+                        {
+                            // This will typically happen when trying to load information
+                            // from public symbols, or symbol files generated by some weird
+                            // compiler. We can ignore this, but there's no need to load
+                            // this PDB anymore, so we will put null in the dictionary and
+                            // be done with it.
+                            reader = null;
+                        }
+                    }
+
+                    pdbReaders[info] = reader;
+                }
+            }
+
+            return reader;
+        }
+    }
+}

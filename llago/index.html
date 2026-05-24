@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文字演变史 - 从楔形文字到拉丁字母</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>文字演变史</h1>
+            <p class="subtitle">从楔形文字到拉丁字母的形态变迁</p>
+        </header>
+
+        <div class="timeline">
+            <div class="timeline-track">
+                <div class="timeline-progress" id="timelineProgress"></div>
+                <div class="timeline-stages">
+                    <div class="stage-node active" data-stage="0" data-label="楔形文字">
+                    <div class="node-dot"></div>
+                    <span class="node-label">楔形文字</span>
+                    <span class="node-year">约公元前3200年</span>
+                </div>
+                <div class="stage-node" data-stage="1" data-label="象形文字">
+                    <div class="node-dot"></div>
+                    <span class="node-label">象形文字</span>
+                    <span class="node-year">约公元前3000年</span>
+                </div>
+                <div class="stage-node" data-stage="2" data-label="腓尼基字母">
+                    <div class="node-dot"></div>
+                    <span class="node-label">腓尼基字母</span>
+                    <span class="node-year">约公元前1050年</span>
+                </div>
+                <div class="stage-node" data-stage="3" data-label="拉丁字母">
+                    <div class="node-dot"></div>
+                    <span class="node-label">拉丁字母</span>
+                    <span class="node-year">约公元前600年</span>
+                </div>
+            </div>
+        </div>
+
+        <section class="main-display">
+            <div class="stage-info">
+                <div class="stage-content">
+                    <div class="glyph-display" id="glyphDisplay">
+                    <div class="glyph-wrapper" id="glyphWrapper">
+                        <span class="glyph" id="glyphA">𒀭</span>
+                        <span class="glyph hidden" id="glyphB">𓀀</span>
+                        <span class="glyph hidden" id="glyphC">𐤀</span>
+                        <span class="glyph hidden" id="glyphD">A</span>
+                    </div>
+                </div>
+                <div class="stage-details">
+                    <h2 id="stageTitle">楔形文字</h2>
+                    <p id="stageDescription">楔形文字是已知最早的文字系统之一，由苏美尔人发明于美索不达米亚地区。</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="controls-section">
+            <div class="control-group">
+                <h3>选择字符</h3>
+                <div class="char-buttons">
+                    <button class="char-btn active" data-char="A">A</button>
+                    <button class="char-btn" data-char="B">B</button>
+                    <button class="char-btn" data-char="M">M</button>
+                    <button class="char-btn" data-char="W">W</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>演变进度</h3>
+                <div class="slider-container">
+                    <input type="range" id="evolutionSlider" class="evolution-slider" 
+                           min="0" max="100" value="0" step="1">
+                    <div class="slider-labels">
+                        <span>楔形文字</span>
+                        <span>象形文字</span>
+                        <span>腓尼基字母</span>
+                        <span>拉丁字母</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>快速跳转</h3>
+                <div class="stage-buttons">
+                    <button class="stage-btn active" data-stage="0">楔形文字</button>
+                    <button class="stage-btn" data-stage="1">象形文字</button>
+                    <button class="stage-btn" data-stage="2">腓尼基字母</button>
+                    <button class="stage-btn" data-stage="3">拉丁字母</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="compare-section">
+            <h3>拖拽对比</h3>
+            <div class="compare-container">
+                <div class="compare-slot" id="compareSlot1" data-slot="1">
+                    <div class="compare-placeholder">拖拽一个阶段到此处</div>
+                </div>
+                <div class="compare-slot" id="compareSlot2" data-slot="2">
+                    <div class="compare-placeholder">拖拽一个阶段到此处</div>
+                </div>
+            </div>
+            <div class="compare-source">
+                <div class="draggable" draggable="true" data-stage="0" data-name="楔形文字">
+                    <span class="drag-glyph">𒀭</span>
+                    <span class="drag-label">楔形文字</span>
+                </div>
+                <div class="draggable" draggable="true" data-stage="1" data-name="象形文字">
+                    <span class="drag-glyph">𓀀</span>
+                    <span class="drag-label">象形文字</span>
+                </div>
+                <div class="draggable" draggable="true" data-stage="2" data-name="腓尼基字母">
+                    <span class="drag-glyph">𐤀</span>
+                    <span class="drag-label">腓尼基字母</span>
+                </div>
+                <div class="draggable" draggable="true" data-stage="3" data-name="拉丁字母">
+                    <span class="drag-glyph">A</span>
+                    <span class="drag-label">拉丁字母</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="evolution-animation-section">
+            <h3>演变动画</h3>
+            <div class="animation-container">
+                <canvas id="evolutionCanvas" width="800" height="200"></canvas>
+                <button id="playAnimation" class="play-btn">
+                    <span id="playIcon">▶</span>
+                    <span id="playText">播放演变动画</span>
+                </button>
+            </div>
+        </section>
+
+        <footer>
+            <p>文字是人类文明的重要载体 — 从简单的图画到抽象的字母</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

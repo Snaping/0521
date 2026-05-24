@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>混沌游戏 - 谢尔宾斯基地毯</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🧩 混沌游戏 · 谢尔宾斯基地毯</h1>
+            <p class="subtitle">通过随机点移动生成分形艺术</p>
+        </header>
+
+        <main class="main">
+            <section class="canvas-section">
+                <canvas id="gameCanvas" width="600" height="600"></canvas>
+                <div class="stats-bar">
+                    <span>点数: <strong id="pointCount">0</strong></span>
+                    <span>迭代: <strong id="iteration">0</strong></span>
+                </div>
+            </section>
+
+            <section class="controls-section">
+                <div class="controls">
+                    <button id="startBtn" class="btn btn-primary">▶ 开始</button>
+                    <button id="pauseBtn" class="btn btn-warning" disabled>⏸ 暂停</button>
+                    <button id="resetBtn" class="btn btn-danger">🔄 重置</button>
+                </div>
+
+                <div class="settings">
+                    <div class="setting-item">
+                        <label for="speedRange">绘制速度</label>
+                        <input type="range" id="speedRange" min="1" max="20" value="5">
+                        <span id="speedValue">5x</span>
+                    </div>
+                    <div class="setting-item">
+                        <label for="colorSelect">颜色主题</label>
+                        <select id="colorSelect">
+                            <option value="neon">霓虹</option>
+                            <option value="rainbow">彩虹</option>
+                            <option value="mono">单色</option>
+                            <option value="fire">烈焰</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label for="soundToggle">
+                            <input type="checkbox" id="soundToggle" checked>
+                            音效
+                        </label>
+                    </div>
+                </div>
+
+                <div class="instructions">
+                    <h3>📖 游戏说明</h3>
+                    <div class="instruction-content">
+                        <p><strong>混沌游戏</strong>（Chaos Game）是一种通过简单规则生成分形图案的方法：</p>
+                        <ol>
+                            <li>在正方形中定义 <strong>8个锚点</strong>（中心除外的九宫格顶点）</li>
+                            <li>随机选择一个起始点</li>
+                            <li>每轮随机选一个锚点，向它移动 <strong>2/3</strong> 距离</li>
+                            <li>在新位置绘制一个点，重复迭代</li>
+                        </ol>
+                        <p>经过足够多次迭代后，会神奇地显现出 <strong>谢尔宾斯基地毯</strong> 的分形图案！</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>🎨 分形几何 · 混沌理论 · 自相似性</p>
+        </footer>
+    </div>
+
+    <script src="js/audio.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/ui.js"></script>
+</body>
+</html>
